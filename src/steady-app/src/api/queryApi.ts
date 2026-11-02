@@ -63,6 +63,7 @@ export type ExerciseDetail = {
  * não o inventa.
  */
 export type TrainingSessionDetail = TrainingSessionSummary & {
+  garminSplits?: import('../garmin/personalImport').GarminSplit[] | null;
   exercises: ExerciseDetail[] | null;
 };
 

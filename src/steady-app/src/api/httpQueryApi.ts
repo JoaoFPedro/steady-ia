@@ -33,6 +33,7 @@ type SessionBody = {
   source?: unknown;
   durationSeconds?: unknown;
   averageHeartRate?: unknown;
+  garminSplits?: unknown;
   distanceKm?: unknown;
   averagePaceMinPerKm?: unknown;
   perceivedEffort?: unknown;
@@ -155,7 +156,15 @@ function toSessions(body: unknown): TrainingSessionSummary[] {
 
 function toSessionDetail(body: unknown): TrainingSessionDetail {
   const item = (body ?? {}) as SessionBody;
-  return { ...toSession(item), exercises: toExercises(item.exercises) };
+  return { ...toSession(item), exercises: toExercises(item.exercises),
+    ...(item.source === 'Garmin' ? { garminSplits: toGarminSplits(item.garminSplits) } : {}) };
+}
+
+function toGarminSplits(value: unknown): import('../garmin/personalImport').GarminSplit[] | null {
+  if (!Array.isArray(value) || value.length > 1000) return null;
+  const splits = value.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object');
+  if (splits.length !== value.length || splits.some(item => typeof item.distanceMeters !== 'number' || !Number.isFinite(item.distanceMeters) || item.distanceMeters <= 0 || item.distanceMeters > 1000 || typeof item.available !== 'boolean' || typeof item.estimated !== 'boolean' || (item.available ? typeof item.durationSeconds !== 'number' || !Number.isFinite(item.durationSeconds) || item.durationSeconds <= 0 : item.durationSeconds !== null))) return null;
+  return splits.map(item => ({ distanceMeters: item.distanceMeters as number, durationSeconds: item.durationSeconds as number | null, available: item.available as boolean, estimated: item.estimated as boolean }));
 }
 
 /** Sem lista, `null`: ausência de exercícios registrados, nunca uma lista vazia presumida. */

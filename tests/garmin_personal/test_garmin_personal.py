@@ -129,6 +129,55 @@ class ConsultaTests(unittest.TestCase):
         self.assertNotIn('segredo', json.dumps(result))
         self.assertNotIn('latitude', json.dumps(result))
 
+    def test_preparar_importacao_com_parciais_nao_contem_gps(self):
+        run = {'activityId': 7, 'startTimeLocal': '2026-11-02 08:00:00', 'distance': 1000, 'duration': 360}
+        details = {'7': {'status': 'available', 'splits': [{'distanceMeters': 1000, 'durationSeconds': 360, 'available': True, 'estimated': False}]}}
+        result = json.loads(consulta.prepare_import([run], details))
+        self.assertEqual(result['version'], 2)
+        self.assertEqual(result['activities'][0]['splits'][0]['durationSeconds'], 360)
+        self.assertNotIn('position_lat', json.dumps(result))
+
+    def test_falha_de_uma_atividade_preserva_outras(self):
+        runs = [{'activityId': 1}, {'activityId': 2}]
+        with patch.object(consulta, 'download_fit', side_effect=[consulta.ConsultaError('falha'), b'zip']), patch.object(consulta, 'decode_fit_zip', return_value=[{'distanceMeters': 1000, 'durationSeconds': 300, 'available': True, 'estimated': False}]):
+            details = consulta.get_split_details('token', runs)
+        self.assertEqual(details['1']['status'], 'download_failed')
+        self.assertEqual(details['2']['status'], 'available')
+
+    def test_diagnostico_nao_imprime_chave_token_ou_gps(self):
+        output = io.StringIO()
+        run = {'activityId': 123, 'startTimeLocal': '2026-11-02 08:00:00', 'distance': 1000, 'duration': 360}
+        with patch.dict('os.environ', {'GARMIN_PERSONAL_API_KEY': 'minha-chave'}), patch('sys.argv', ['consulta.py', '--diagnosticar']), patch.object(consulta, 'authenticate', return_value='token-secreto'), patch.object(consulta, 'get_runs', return_value=[run]), patch.object(consulta, 'download_fit', return_value=b'zip'), patch.object(consulta, 'decode_activity_messages', return_value={'record_mesgs': [], 'position_lat': 'gps-secreto'}), redirect_stdout(output):
+            self.assertEqual(consulta.main(), 0)
+        self.assertIn('dados_insuficientes', output.getvalue())
+        self.assertNotIn('minha-chave', output.getvalue())
+        self.assertNotIn('token-secreto', output.getvalue())
+        self.assertNotIn('gps-secreto', output.getvalue())
+        self.assertNotIn('2026-11-02', output.getvalue())
+
+    def test_download_usa_formatos_oficiais_aceitos(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def read(self, size): return b'zip'
+        opener = unittest.mock.Mock()
+        opener.open.return_value = Response()
+        with patch.object(consulta.request, 'build_opener', return_value=opener):
+            self.assertEqual(consulta.download_fit('token', 123), b'zip')
+        req = opener.open.call_args.args[0]
+        self.assertEqual(req.get_header('Accept'), 'application/zip, application/x-zip-compressed, application/octet-stream')
+
+    def test_diagnostico_informa_codigo_http_sem_mensagem_da_garmin(self):
+        output = io.StringIO()
+        run = {'activityId': 123, 'startTimeLocal': '2026-11-02 08:00:00', 'distance': 1000, 'duration': 360}
+        opener = unittest.mock.Mock()
+        opener.open.side_effect = HTTPError('https://example.invalid', 406, 'mensagem-secreta', {}, None)
+        with patch.dict('os.environ', {'GARMIN_PERSONAL_API_KEY': 'minha-chave'}), patch('sys.argv', ['consulta.py', '--diagnosticar']), patch.object(consulta, 'authenticate', return_value='token'), patch.object(consulta, 'get_runs', return_value=[run]), patch.object(consulta.request, 'build_opener', return_value=opener), redirect_stdout(output):
+            self.assertEqual(consulta.main(), 0)
+        self.assertIn('406', output.getvalue())
+        self.assertNotIn('mensagem-secreta', output.getvalue())
+        self.assertNotIn('minha-chave', output.getvalue())
+
 
 if __name__ == '__main__':
     unittest.main()

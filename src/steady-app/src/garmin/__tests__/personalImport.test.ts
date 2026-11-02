@@ -64,6 +64,17 @@ test('falha de rede permite nova tentativa do mesmo lote', async () => {
   expect(await importGarminRuns('https://steady.test', session, send, input)).toEqual({ status: 'ok', imported: 0, existing: 1 });
 });
 
-test('informa corridas novas e já existentes', () => {
-  expect(importResultMessage({ status: 'ok', imported: 1, existing: 2 })).toBe('1 corrida(s) nova(s); 2 já estavam no histórico.');
+test('aceita versão 2 e preserva parciais sem GPS', () => {
+  const raw = { version: 2, activities: [{ garminActivityId: '1', startTimeLocal: '2026-10-25 09:30:42',
+    splitStatus: 'available', splits: [{ distanceMeters: 1000, durationSeconds: 360, available: true, estimated: false, gps: 'segredo' }] }] };
+  const result = parseImport(JSON.stringify(raw));
+  expect(result.version).toBe(2);
+  expect(result.activities[0].splits?.[0].durationSeconds).toBe(360);
+  expect(JSON.stringify(result)).not.toContain('gps');
+});
+
+test('explica que parciais são acrescentados às corridas já existentes', () => {
+  const message = importResultMessage({ status: 'ok', imported: 0, existing: 2, enriched: 2, unavailable: 0, failures: 0, conflicts: 0 });
+  expect(message).toContain('2 já estavam no histórico');
+  expect(message).toContain('Parciais adicionados a 2 corridas');
 });

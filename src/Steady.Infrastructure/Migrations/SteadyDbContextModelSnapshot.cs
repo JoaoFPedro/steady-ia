@@ -218,6 +218,27 @@ namespace Steady.Infrastructure.Migrations
                     b.ToTable("garmin_running_activities", (string)null);
                 });
 
+            modelBuilder.Entity("Steady.Infrastructure.Persistence.GarminRunningSplitsEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GarminRunningActivityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SplitsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GarminRunningActivityId")
+                        .IsUnique();
+
+                    b.ToTable("garmin_running_splits", (string)null);
+                });
+
             modelBuilder.Entity("Steady.Infrastructure.Persistence.PainLogEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -745,6 +766,15 @@ namespace Steady.Infrastructure.Migrations
                     b.HasOne("Steady.Infrastructure.Persistence.CorredorEntity", null)
                         .WithMany()
                         .HasForeignKey("CorredorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Steady.Infrastructure.Persistence.GarminRunningSplitsEntity", b =>
+                {
+                    b.HasOne("Steady.Infrastructure.Persistence.GarminRunningActivityEntity", null)
+                        .WithMany()
+                        .HasForeignKey("GarminRunningActivityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

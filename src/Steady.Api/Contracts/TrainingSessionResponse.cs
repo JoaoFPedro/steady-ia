@@ -23,4 +23,5 @@ public sealed record TrainingSessionResponse(
     IReadOnlyList<ExerciseExecutionResponse>? Exercises = null,
     string? Source = null,
     double? DurationSeconds = null,
-    double? AverageHeartRate = null);
+    double? AverageHeartRate = null,
+    IReadOnlyList<GarminSplit>? GarminSplits = null);

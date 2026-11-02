@@ -99,3 +99,6 @@ docs/adr/
 docs/documenta-ai/
 scripts/dev.ps1
 scripts/dev.sh
+
+# SDK FIT pessoal baixado localmente; instalado por instalar_fit.py
+/tools/garmin_personal/.garmin-fit-sdk.whl

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using Steady.Infrastructure.Persistence;
 using Steady.Api.Auth;
 using Steady.Api.Contracts;
@@ -61,7 +62,12 @@ public static class TrainingHistoryEndpoints
             var garmin = await db.GarminRunningActivities.AsNoTracking()
                 .SingleOrDefaultAsync(e => e.CorredorId == currentCorredor.Id && e.Id == id, cancellationToken);
             if (garmin is not null)
-                return Results.Ok(GarminResponse(garmin));
+            {
+                var stored = await db.GarminRunningSplits.AsNoTracking()
+                    .SingleOrDefaultAsync(e => e.GarminRunningActivityId == garmin.Id, cancellationToken);
+                var splits = stored is null ? null : JsonSerializer.Deserialize<List<GarminSplit>>(stored.SplitsJson);
+                return Results.Ok(GarminResponse(garmin) with { GarminSplits = splits });
+            }
 
             var running = await runningRepository.GetByIdAsync(currentCorredor.Id, id, cancellationToken);
             if (running is not null)

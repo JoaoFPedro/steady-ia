@@ -8,6 +8,8 @@ import { color, space, textAlpha, type } from '../../src/theme/nocturne';
 import { loadWorkoutDetail, type WorkoutDetailState } from '../../src/training/loadWorkoutDetail';
 import { workoutDetailView, type ExerciseView } from '../../src/training/workoutDetailView';
 import { BodyMap } from '../../src/ui/BodyMap';
+import { splitViews } from '../../src/garmin/splitView';
+import type { TrainingSessionDetail } from '../../src/api/queryApi';
 import { Card, Kicker, Muted, Tag } from '../../src/ui/Nocturne';
 
 const MESSAGES = {
@@ -91,8 +93,9 @@ function ExerciseCard({ exercise }: { exercise: ExerciseView }) {
   );
 }
 
-function RunningDetails({ session }: { session: Parameters<typeof workoutCard>[0] }) {
+function RunningDetails({ session }: { session: TrainingSessionDetail }) {
   const card = workoutCard(session);
+  const splits = splitViews(session.garminSplits ?? []);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Kicker accent>Treino registrado</Kicker>
@@ -107,6 +110,20 @@ function RunningDetails({ session }: { session: Parameters<typeof workoutCard>[0
           </View>
         ))}
       </Card>
+      {session.source === 'Garmin' && (
+        <Card style={styles.card}>
+          <Kicker>Ritmo por quilômetro</Kicker>
+          {splits.length === 0 ? <Muted>Parciais indisponíveis para esta corrida.</Muted> : (
+            <>
+              {splits.map((split, index) => (
+                <View key={index} style={styles.split} accessible accessibilityLabel={`${split.label}: ${split.pace}${split.estimated }`}>
+                  <View style={styles.row}><Text style={styles.label}>{split.label}</Text><Text style={styles.value}>{split.pace}{split.estimated }</Text></View>
+                </View>
+              ))}
+            </>
+          )}
+        </Card>
+      )}
     </ScrollView>
   );
 }
@@ -123,6 +140,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space[3] },
   label: { color: textAlpha.label, fontSize: type.body },
   value: { color: color.text, fontSize: type.body, fontWeight: '600' },
+  split: { marginTop: space[2] },
   regions: { color: color.text, fontSize: type.body, textAlign: 'center', marginTop: space[4] },
   exerciseName: { color: color.text, fontSize: type.body, fontWeight: '600', flexShrink: 1 },
   set: { color: textAlpha.label, fontSize: type.body, paddingVertical: space[1] },

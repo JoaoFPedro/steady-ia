@@ -5,14 +5,26 @@ import os
 import re
 import sys
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from urllib import error, parse, request
 
 BASE = 'https://personal.connectapi.garmin.com'
 PAGE_SIZE = 50
 MAX_PAGES = 100
+MAX_ZIP_BYTES = 25 * 1024 * 1024
+
+if __package__:
+    from .arquivo_fit import decode_activity_zip as decode_fit_zip, decode_activity_messages
+    from .parciais import InsufficientData, diagnose_messages
+else:
+    from arquivo_fit import decode_activity_zip as decode_fit_zip, decode_activity_messages
+    from parciais import InsufficientData, diagnose_messages
+
 
 class ConsultaError(Exception):
-    pass
+    def __init__(self, message, http_status=None):
+        super().__init__(message)
+        self.http_status = http_status
 
 
 class NoRedirect(request.HTTPRedirectHandler):
@@ -101,7 +113,44 @@ def format_run(item):
     return f"{timestamp} | {distance} | {duration} | {pace} | {rate}"
 
 
-def prepare_import(runs):
+def download_fit(token, activity_id):
+    activity_id = str(activity_id)
+    if not activity_id.isascii() or not activity_id.isdecimal():
+        raise ConsultaError('Identificador de atividade inválido.')
+    req = request.Request(BASE + '/download-service/files/activity/' + activity_id,
+                          headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/zip, application/x-zip-compressed, application/octet-stream'})
+    try:
+        with request.build_opener(NoRedirect).open(req, timeout=30) as response:
+            data = response.read(MAX_ZIP_BYTES + 1)
+        if not data or len(data) > MAX_ZIP_BYTES:
+            raise ConsultaError('Arquivo Garmin ausente ou muito grande.')
+        return data
+    except error.HTTPError as exc:
+        raise ConsultaError('Falha ao buscar arquivo de atividade Garmin.', http_status=exc.code) from None
+    except (error.URLError, OSError, TimeoutError, ValueError):
+        raise ConsultaError('Falha ao buscar arquivo de atividade Garmin.') from None
+
+
+def get_split_details(token, runs):
+    details = {}
+    for run in runs:
+        activity_id = str(run['activityId'])
+        try:
+            content = download_fit(token, activity_id)
+        except ConsultaError:
+            details[activity_id] = {'status': 'download_failed', 'splits': []}
+            continue
+        try:
+            splits = decode_fit_zip(content)
+            details[activity_id] = {'status': 'available' if any(s['available'] for s in splits) else 'insufficient', 'splits': splits}
+        except InsufficientData:
+            details[activity_id] = {'status': 'insufficient', 'splits': []}
+        except (ValueError, ArithmeticError):
+            details[activity_id] = {'status': 'invalid', 'splits': []}
+    return details
+
+
+def prepare_import(runs, details=None):
     activities = []
     for run in runs:
         meters = positive(run.get('distance'))
@@ -114,7 +163,13 @@ def prepare_import(runs):
             'averagePaceMinPerKm': seconds * 1000 / meters / 60 if meters and seconds else None,
             'averageHeartRate': positive(run.get('averageHR')),
         })
-    return json.dumps({'version': 1, 'activities': activities}, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    if details is not None:
+        for activity in activities:
+            detail = details.get(activity['garminActivityId'], {'status': 'unavailable', 'splits': []})
+            activity['splitStatus'] = detail['status']
+            activity['splits'] = [{key: split[key] for key in ('distanceMeters', 'durationSeconds', 'available', 'estimated')}
+                                  for split in detail['splits']]
+    return json.dumps({'version': 2 if details is not None else 1, 'activities': activities}, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
 
 
 def main():
@@ -129,8 +184,38 @@ def main():
     except ConsultaError as exc:
         print(str(exc), file=sys.stderr)
         return 1
-    if sys.argv[1:] == ['--importar']:
-        print(prepare_import(runs))
+    if sys.argv[1:] in (['--importar'], ['--diagnosticar']):
+        sdk = Path(__file__).with_name('.garmin-fit-sdk.whl')
+        if sdk.exists():
+            sys.path.insert(0, str(sdk))
+        try:
+            import garmin_fit_sdk  # noqa: F401
+        except ImportError:
+            print('Instale o SDK FIT: python3 tools/garmin_personal/instalar_fit.py', file=sys.stderr)
+            return 1
+        if sys.argv[1:] == ['--diagnosticar']:
+            for index, run in enumerate(runs, start=1):
+                try:
+                    messages = decode_activity_messages(download_fit(token, run['activityId']))
+                    diagnostic = diagnose_messages(messages)
+                except ConsultaError as exc:
+                    diagnostic = {'resultado': 'falha_download'}
+                    if exc.http_status is not None:
+                        diagnostic['http'] = exc.http_status
+                except (ValueError, ArithmeticError):
+                    diagnostic = {'resultado': 'arquivo_invalido'}
+                print(f"Corrida {index}: {json.dumps(diagnostic, ensure_ascii=False, allow_nan=False)}")
+            if not runs:
+                print('Nenhuma corrida encontrada nos últimos 15 dias.')
+            return 0
+        details = get_split_details(token, runs)
+        for run in runs:
+            state = details[str(run['activityId'])]['status']
+            if state != 'available':
+                reason = {'download_failed': 'falha ao baixar arquivo', 'invalid': 'arquivo inválido ou não suportado',
+                          'insufficient': 'dados insuficientes para calcular parciais'}.get(state, 'indisponível')
+                print(f"Parciais indisponíveis para corrida {run['activityId']}: {reason}.", file=sys.stderr)
+        print(prepare_import(runs, details))
         return 0
     print('Garmin — corridas dos últimos 15 dias')
     print('\n'.join(lines) if lines else 'Nenhuma corrida encontrada nos últimos 15 dias.')

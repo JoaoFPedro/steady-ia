@@ -7,6 +7,7 @@ namespace Steady.Infrastructure.Persistence;
 
 public sealed class SteadyDbContext(DbContextOptions<SteadyDbContext> options) : DbContext(options)
 {
+    public DbSet<GarminRunningSplitsEntity> GarminRunningSplits => Set<GarminRunningSplitsEntity>();
     public DbSet<GarminRunningActivityEntity> GarminRunningActivities => Set<GarminRunningActivityEntity>();
     public DbSet<CorredorEntity> Corredores => Set<CorredorEntity>();
     public DbSet<RunningSessionEntity> RunningSessions => Set<RunningSessionEntity>();
@@ -23,6 +24,15 @@ public sealed class SteadyDbContext(DbContextOptions<SteadyDbContext> options) :
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<GarminRunningSplitsEntity>(entity =>
+        {
+            entity.ToTable("garmin_running_splits");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.GarminRunningActivityId).IsUnique();
+            entity.Property(x => x.SplitsJson).HasColumnType("jsonb").IsRequired();
+            entity.HasOne<GarminRunningActivityEntity>().WithMany().HasForeignKey(x => x.GarminRunningActivityId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<GarminRunningActivityEntity>(entity =>
         {
             entity.ToTable("garmin_running_activities");
