@@ -1,4 +1,4 @@
-import { loadTrainingHistory } from '../trainingHistory';
+import { historyTabs, loadTrainingHistory, type HistoryItem } from '../trainingHistory';
 import { FakeQueryApi } from '../../api/__tests__/support/fakeQueryApi';
 import type { TrainingSessionSummary } from '../../api/queryApi';
 
@@ -44,7 +44,7 @@ describe('histórico de treinos', () => {
 
     expect(view).toEqual({
       status: 'loaded',
-      items: [{ id: 'a1', kicker: 'Corrida', title: '8,2 km · 45 min', date: '15 de agosto' }],
+      items: [{ id: 'a1', kind: 'running', kicker: 'Corrida', title: '8,2 km · 45 min', date: '15 de agosto' }],
     });
   });
 
@@ -56,7 +56,7 @@ describe('histórico de treinos', () => {
     expect(view).toEqual({
       status: 'loaded',
       items: [
-        { id: 'b2', kicker: 'Musculação', title: 'Perna posterior · Pesado · 50 min', date: '14 de agosto' },
+        { id: 'b2', kind: 'strength', kicker: 'Musculação', title: 'Perna posterior · Pesado · 50 min', date: '14 de agosto' },
       ],
     });
   });
@@ -120,7 +120,52 @@ describe('histórico de treinos', () => {
 
     expect(view).toEqual({
       status: 'loaded',
-      items: [{ id: 'c3', kicker: 'Musculação', title: 'Empurrada', date: '29 de agosto' }],
+      items: [{ id: 'c3', kind: 'strength', kicker: 'Musculação', title: 'Empurrada', date: '29 de agosto' }],
     });
+  });
+});
+
+/**
+ * STORY-030 — histórico separado em abas Musculação e Corrida.
+ * A separação é só de apresentação: usa o `kind` que a API já manda.
+ */
+describe('abas do histórico — STORY-030', () => {
+  const item = (id: string, kind: HistoryItem['kind'], kicker: string): HistoryItem =>
+    ({ id, kind, kicker, title: '', date: '' });
+
+  it('Separar treinos por modalidade, preservando a ordem da API', () => {
+    const tabs = historyTabs([
+      item('r1', 'running', 'Corrida'),
+      item('s1', 'strength', 'Musculação'),
+      item('r2', 'running', 'Corrida'),
+    ]);
+
+    expect(tabs.running.map((i) => i.id)).toEqual(['r1', 'r2']);
+    expect(tabs.strength.map((i) => i.id)).toEqual(['s1']);
+  });
+
+  it('Corrida Garmin fica na aba Corrida', async () => {
+    const api = new FakeQueryApi().willListHistory({
+      status: 'ok',
+      data: [{ ...corrida, id: 'g1', source: 'Garmin' }, musculacao],
+    });
+
+    const view = await loadTrainingHistory(api);
+    const tabs = historyTabs(view.status === 'loaded' ? view.items : []);
+
+    expect(tabs.running.map((i) => [i.id, i.kicker])).toEqual([['g1', 'Corrida · Garmin']]);
+    expect(tabs.strength.map((i) => i.id)).toEqual(['b2']);
+  });
+
+  it('Abrir na modalidade do treino mais recente', () => {
+    expect(historyTabs([item('s1', 'strength', ''), item('r1', 'running', '')]).initialTab).toBe('strength');
+    expect(historyTabs([item('r1', 'running', ''), item('s1', 'strength', '')]).initialTab).toBe('running');
+  });
+
+  it('Modalidade sem treinos fica com a aba vazia', () => {
+    const tabs = historyTabs([item('r1', 'running', '')]);
+
+    expect(tabs.strength).toEqual([]);
+    expect(tabs.initialTab).toBe('running');
   });
 });

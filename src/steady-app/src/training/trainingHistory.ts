@@ -4,6 +4,8 @@ import { intensityLabel, muscleGroupLabel, WORKOUT_LABELS } from './labels';
 /** Uma linha do histórico, já pronta para a tela — sem lógica sobrando lá. */
 export type HistoryItem = {
   id: string;
+  /** Modalidade — decide a aba do histórico (STORY-030). */
+  kind: TrainingSessionSummary['kind'];
   /** "Corrida" ou "Musculação". */
   kicker: string;
   /** Resumo do esforço: "8,2 km · 45 min". */
@@ -31,9 +33,28 @@ export async function loadTrainingHistory(api: QueryApi): Promise<HistoryView> {
   return { status: 'loaded', items: result.data.map(toItem) };
 }
 
+export type HistoryTab = HistoryItem['kind'];
+
+export type HistoryTabs = {
+  strength: HistoryItem[];
+  running: HistoryItem[];
+  /** A aba da modalidade do treino mais recente — quem só corre não cai numa aba vazia. */
+  initialTab: HistoryTab;
+};
+
+/** Separa o histórico por modalidade, preservando a ordem da API (mais recente primeiro). */
+export function historyTabs(items: HistoryItem[]): HistoryTabs {
+  return {
+    strength: items.filter((item) => item.kind === 'strength'),
+    running: items.filter((item) => item.kind === 'running'),
+    initialTab: items[0]?.kind ?? 'strength',
+  };
+}
+
 function toItem(session: TrainingSessionSummary): HistoryItem {
   return {
     id: session.id,
+    kind: session.kind,
     kicker: session.source === 'Garmin' ? 'Corrida · Garmin' : session.kind === 'running' ? 'Corrida' : 'Musculação',
     title: describe(session),
     date: formatDate(session.date),
