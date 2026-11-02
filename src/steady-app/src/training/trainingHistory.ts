@@ -34,7 +34,7 @@ export async function loadTrainingHistory(api: QueryApi): Promise<HistoryView> {
 function toItem(session: TrainingSessionSummary): HistoryItem {
   return {
     id: session.id,
-    kicker: session.kind === 'running' ? 'Corrida' : 'Musculação',
+    kicker: session.source === 'Garmin' ? 'Corrida · Garmin' : session.kind === 'running' ? 'Corrida' : 'Musculação',
     title: describe(session),
     date: formatDate(session.date),
   };
@@ -43,12 +43,14 @@ function toItem(session: TrainingSessionSummary): HistoryItem {
 function describe(session: TrainingSessionSummary): string {
   // A execução da ficha não registra duração: "0 min" seria mentira, então a
   // parte simplesmente não aparece.
-  const duration = session.durationMinutes === null ? null : `${session.durationMinutes} min`;
+  const duration = session.source === 'Garmin' && session.durationSeconds != null
+    ? `${Math.floor(Math.round(session.durationSeconds) / 60)}:${String(Math.round(session.durationSeconds) % 60).padStart(2, '0')} min`
+    : session.durationMinutes === null ? null : `${session.durationMinutes} min`;
 
   if (session.kind === 'running') {
     return session.distanceKm === null
       ? duration ?? ''
-      : `${formatKm(session.distanceKm)} km · ${duration}`;
+      : [`${formatKm(session.distanceKm)} km`, duration].filter(Boolean).join(' · ');
   }
 
   return [

@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Steady.Infrastructure.Persistence;
 using Steady.Api.Auth;
 using Steady.Api.Contracts;
 using Steady.Infrastructure.Repositories;
@@ -9,6 +11,7 @@ public static class TrainingHistoryEndpoints
     public static RouteGroupBuilder MapTrainingHistoryEndpoints(this RouteGroupBuilder group)
     {
         group.MapGet("/training-sessions", async (
+            SteadyDbContext db,
             IRunningSessionRepository runningRepository,
             IStrengthSessionRepository strengthRepository,
             ITrainingSheetRepository sheetRepository,
@@ -23,6 +26,9 @@ public static class TrainingHistoryEndpoints
             var executionEntities = await sheetRepository.GetExecutionsForRunnerAsync(
                 currentCorredor.Id, cancellationToken);
 
+            var garminEntities = await db.GarminRunningActivities.AsNoTracking()
+                .Where(e => e.CorredorId == currentCorredor.Id).ToListAsync(cancellationToken);
+
             var sessions = runningEntities
                 .Select(e => new TrainingSessionResponse(
                     e.Id, "Corrida", e.Date, e.DurationMinutes,
@@ -36,6 +42,7 @@ public static class TrainingHistoryEndpoints
                     e.Id, "Musculacao", DateOnly.ParseExact(e.Date, "yyyy-MM-dd"),
                     null, null, null, null, null, null,
                     e.WorkoutType.ToString().ToLowerInvariant())))
+                .Concat(garminEntities.Select(e => GarminResponse(e)))
                 .OrderByDescending(s => s.Date)
                 .ToList();
 
@@ -44,12 +51,18 @@ public static class TrainingHistoryEndpoints
 
         group.MapGet("/training-sessions/{id:guid}", async (
             Guid id,
+            SteadyDbContext db,
             IRunningSessionRepository runningRepository,
             IStrengthSessionRepository strengthRepository,
             ITrainingSheetRepository sheetRepository,
             CurrentCorredor currentCorredor,
             CancellationToken cancellationToken) =>
         {
+            var garmin = await db.GarminRunningActivities.AsNoTracking()
+                .SingleOrDefaultAsync(e => e.CorredorId == currentCorredor.Id && e.Id == id, cancellationToken);
+            if (garmin is not null)
+                return Results.Ok(GarminResponse(garmin));
+
             var running = await runningRepository.GetByIdAsync(currentCorredor.Id, id, cancellationToken);
             if (running is not null)
                 return Results.Ok(new TrainingSessionResponse(
@@ -78,4 +91,9 @@ public static class TrainingHistoryEndpoints
 
         return group;
     }
+
+    private static TrainingSessionResponse GarminResponse(GarminRunningActivityEntity e) =>
+        new(e.Id, "Corrida", DateOnly.FromDateTime(e.StartTimeLocal), null,
+            e.DistanceKm, e.AveragePaceMinPerKm, null, null, null,
+            Source: "Garmin", DurationSeconds: e.DurationSeconds, AverageHeartRate: e.AverageHeartRate);
 }

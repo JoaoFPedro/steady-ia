@@ -7,6 +7,7 @@ namespace Steady.Infrastructure.Persistence;
 
 public sealed class SteadyDbContext(DbContextOptions<SteadyDbContext> options) : DbContext(options)
 {
+    public DbSet<GarminRunningActivityEntity> GarminRunningActivities => Set<GarminRunningActivityEntity>();
     public DbSet<CorredorEntity> Corredores => Set<CorredorEntity>();
     public DbSet<RunningSessionEntity> RunningSessions => Set<RunningSessionEntity>();
     public DbSet<StrengthSessionEntity> StrengthSessions => Set<StrengthSessionEntity>();
@@ -22,6 +23,16 @@ public sealed class SteadyDbContext(DbContextOptions<SteadyDbContext> options) :
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<GarminRunningActivityEntity>(entity =>
+        {
+            entity.ToTable("garmin_running_activities");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.CorredorId, x.GarminActivityId }).IsUnique();
+            entity.Property(x => x.GarminActivityId).HasMaxLength(128).IsRequired();
+            entity.Property(x => x.StartTimeLocal).HasColumnType("timestamp without time zone");
+            entity.HasOne<CorredorEntity>().WithMany().HasForeignKey(x => x.CorredorId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<CorredorEntity>(entity =>
         {
             entity.ToTable("corredores");

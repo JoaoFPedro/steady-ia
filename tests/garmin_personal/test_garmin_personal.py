@@ -120,6 +120,15 @@ class ConsultaTests(unittest.TestCase):
         self.assertNotIn('secret', str(ctx.exception))
         self.assertNotIn('segredo', str(ctx.exception))
 
+    def test_prepara_importacao_sem_credenciais_ou_gps(self):
+        item = {'activityId': 7, 'startTimeLocal': '2026-11-02 08:00:00', 'activityType': {'typeKey': 'running'}, 'distance': 5070, 'duration': 1824, 'averageHR': 164, 'latitude': -23, 'token': 'segredo'}
+        result = json.loads(consulta.prepare_import([item]))
+        self.assertEqual(result['version'], 1)
+        self.assertEqual(result['activities'][0]['garminActivityId'], '7')
+        self.assertEqual(result['activities'][0]['durationSeconds'], 1824)
+        self.assertNotIn('segredo', json.dumps(result))
+        self.assertNotIn('latitude', json.dumps(result))
+
 
 if __name__ == '__main__':
     unittest.main()

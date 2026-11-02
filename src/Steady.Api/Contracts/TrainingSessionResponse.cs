@@ -20,4 +20,7 @@ public sealed record TrainingSessionResponse(
     string? Intensity,
     string? WorkoutType = null,
     DateTime? RegisteredAt = null,
-    IReadOnlyList<ExerciseExecutionResponse>? Exercises = null);
+    IReadOnlyList<ExerciseExecutionResponse>? Exercises = null,
+    string? Source = null,
+    double? DurationSeconds = null,
+    double? AverageHeartRate = null);

@@ -181,6 +181,43 @@ namespace Steady.Infrastructure.Migrations
                     b.ToTable("corredores", (string)null);
                 });
 
+            modelBuilder.Entity("Steady.Infrastructure.Persistence.GarminRunningActivityEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("AverageHeartRate")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("AveragePaceMinPerKm")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("CorredorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("DistanceKm")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("DurationSeconds")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("GarminActivityId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("StartTimeLocal")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CorredorId", "GarminActivityId")
+                        .IsUnique();
+
+                    b.ToTable("garmin_running_activities", (string)null);
+                });
+
             modelBuilder.Entity("Steady.Infrastructure.Persistence.PainLogEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -699,6 +736,15 @@ namespace Steady.Infrastructure.Migrations
                     b.HasOne("Steady.Infrastructure.Persistence.TrainingPlanVersionEntity", null)
                         .WithMany()
                         .HasForeignKey("TrainingPlanVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Steady.Infrastructure.Persistence.GarminRunningActivityEntity", b =>
+                {
+                    b.HasOne("Steady.Infrastructure.Persistence.CorredorEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CorredorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -26,6 +26,9 @@ export type TrainingSessionSummary = {
   /** Ausente na execução da ficha, que não registra duração. */
   durationMinutes: number | null;
   distanceKm: number | null;
+  source?: string | null;
+  durationSeconds?: number | null;
+  averageHeartRate?: number | null;
   /** Ritmo médio da corrida em minutos por quilômetro, quando disponível. */
   averagePaceMinPerKm?: number | null;
   perceivedEffort: number | null;

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Card, Kicker, Muted } from '../src/ui/Nocturne';
+import { Card, Kicker, Muted, SecondaryButton } from '../src/ui/Nocturne';
 import { color, space, textAlpha, type } from '../src/theme/nocturne';
 import { coachingApi, queryApi } from '../src/services';
 import { loadTrainingHistory, type HistoryView } from '../src/training/trainingHistory';
@@ -55,10 +55,12 @@ export default function HistoryScreen() {
 
   if (view.status === 'empty') {
     return (
-      <Message title="Nada registrado ainda">
-        Seus treinos aparecem aqui assim que você registrar o primeiro. São eles que dão base à
-        avaliação de sobrecarga.
-      </Message>
+      <View style={s.message}>
+        <Kicker>Histórico</Kicker>
+        <Text style={s.messageTitle}>Nada registrado ainda</Text>
+        <Muted>Seus treinos aparecem aqui depois de registrados.</Muted>
+        <SecondaryButton label="Importar corridas Garmin" onPress={() => router.push('/garmin-import')} />
+      </View>
     );
   }
 
@@ -75,6 +77,7 @@ export default function HistoryScreen() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <SecondaryButton label="Importar corridas Garmin" onPress={() => router.push('/garmin-import')} />
       {view.items.map((item) => (
         <Pressable
           key={item.id}

@@ -30,6 +30,9 @@ type SessionBody = {
   type?: unknown;
   date?: unknown;
   durationMinutes?: unknown;
+  source?: unknown;
+  durationSeconds?: unknown;
+  averageHeartRate?: unknown;
   distanceKm?: unknown;
   averagePaceMinPerKm?: unknown;
   perceivedEffort?: unknown;
@@ -176,6 +179,7 @@ function toSession(item: SessionBody): TrainingSessionSummary {
     kind: item.type === 'Corrida' ? 'running' : 'strength',
     date: String(item.date),
     durationMinutes: numberOrNull(item.durationMinutes),
+    ...(item.source === "Garmin" ? { source: "Garmin", durationSeconds: numberOrNull(item.durationSeconds), averageHeartRate: numberOrNull(item.averageHeartRate) } : {}),
     distanceKm: numberOrNull(item.distanceKm),
     ...(typeof item.averagePaceMinPerKm === 'number'
       ? { averagePaceMinPerKm: item.averagePaceMinPerKm } : {}),

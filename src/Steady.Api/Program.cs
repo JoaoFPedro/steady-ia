@@ -38,6 +38,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 var api = app.MapGroup("/api").AddEndpointFilter<AuthenticationFilter>();
 api.MapRunningSessionEndpoints();
+api.MapGarminPersonalImportEndpoints();
 api.MapStrengthSessionEndpoints();
 api.MapPainLogEndpoints();
 api.MapOverloadAssessmentEndpoints();

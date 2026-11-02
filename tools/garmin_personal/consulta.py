@@ -101,6 +101,22 @@ def format_run(item):
     return f"{timestamp} | {distance} | {duration} | {pace} | {rate}"
 
 
+def prepare_import(runs):
+    activities = []
+    for run in runs:
+        meters = positive(run.get('distance'))
+        seconds = positive(run.get('duration'))
+        activities.append({
+            'garminActivityId': str(run['activityId']),
+            'startTimeLocal': run['startTimeLocal'],
+            'distanceKm': meters / 1000 if meters else None,
+            'durationSeconds': seconds,
+            'averagePaceMinPerKm': seconds * 1000 / meters / 60 if meters and seconds else None,
+            'averageHeartRate': positive(run.get('averageHR')),
+        })
+    return json.dumps({'version': 1, 'activities': activities}, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+
+
 def main():
     key = os.environ.get('GARMIN_PERSONAL_API_KEY', '').strip()
     if not key:
@@ -113,6 +129,9 @@ def main():
     except ConsultaError as exc:
         print(str(exc), file=sys.stderr)
         return 1
+    if sys.argv[1:] == ['--importar']:
+        print(prepare_import(runs))
+        return 0
     print('Garmin — corridas dos últimos 15 dias')
     print('\n'.join(lines) if lines else 'Nenhuma corrida encontrada nos últimos 15 dias.')
     return 0

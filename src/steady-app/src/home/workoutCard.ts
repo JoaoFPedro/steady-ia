@@ -10,7 +10,10 @@ export type WorkoutCardData = {
 export function workoutCard(session: TrainingSessionSummary): WorkoutCardData {
   const parts = session.date.split('-');
   const date = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : session.date;
-  const duration = session.durationMinutes === null ? 'Indisponível' : `${session.durationMinutes} min`;
+  const seconds = session.durationSeconds == null ? null : Math.round(session.durationSeconds);
+  const duration = session.source === 'Garmin' && seconds !== null
+    ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`
+    : session.durationMinutes === null ? 'Indisponível' : `${session.durationMinutes} min`;
 
   if (session.kind === 'running') {
     const distance = session.distanceKm === null ? 'Indisponível' :
@@ -20,11 +23,12 @@ export function workoutCard(session: TrainingSessionSummary): WorkoutCardData {
     const paceText = totalSeconds === null ? 'Indisponível' :
       `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')} min/km`;
     return {
-      title: 'Corrida', date,
+      title: session.source === 'Garmin' ? 'Corrida · Garmin' : 'Corrida', date,
       metrics: [
         { label: 'Distância', value: distance },
         { label: 'Duração', value: duration },
         { label: 'Ritmo médio', value: paceText },
+        ...(session.source === 'Garmin' ? [{ label: 'Frequência cardíaca média', value: session.averageHeartRate == null ? 'Indisponível' : `${session.averageHeartRate} bpm` }] : []),
       ],
     };
   }
