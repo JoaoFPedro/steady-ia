@@ -17,6 +17,7 @@
 
 # ── SDD Kit — estado temporário ────────────────────────────────────────────
 .sdd/.pending-sync
+.sdd/.build-base
 .sdd/.session-id
 .sdd/.session-commands
 .sdd/.turn-start
@@ -69,34 +70,40 @@ ehthumbs.db
 *.swo
 *~
 
-# ──────────────────────────────────────────────────────────────────────────
-# O QUE COMMITAR (parte do projeto de todos):
-#
-#   .sdd/                   → CONSTITUTION, PLAYBOOK, templates, memory/
-#   .claude/commands/       → slash commands compartilhados
-#   .claude/hooks/          → automação de processo
-#   .claude/settings.json   → config de hooks compartilhada (não o .local)
-#   .github/                → Copilot instructions
-#   specs/                  → stories + specs BDD
-#   docs/adr/               → decisões arquiteturais
-#   sdd                     → CLI do framework
-# ──────────────────────────────────────────────────────────────────────────
-
 # Claude Code worktrees (não commitar)
 .claude/worktrees/
 
 # PIDs dos processos do scripts/dev.ps1
 .dev-pids.json
 
-# ── Só local: documentação gerada pela Isabel e scripts de ambiente ─────────
-# Não são versionados. O que já estava rastreado continua no histórico; as
-# mudanças locais nesses arquivos ficam fora do `git status` via skip-worktree.
+# ── Só local: tudo da Isabel e scripts de ambiente ──────────────────────────
+# Nada da Isabel é versionado: nem os documentos que ela gera, nem o próprio
+# framework. O que já estava rastreado continua no histórico; as mudanças locais
+# nesses arquivos ficam fora do `git status` via skip-worktree.
+#
+# Documentos gerados
 *.md
 .sdd/
 .discovery/
 specs/
 docs/adr/
 docs/documenta-ai/
+# Framework: fonte (kit/) e gerador (tools/build.py)
+kit/
+tools/build.py
+tools/tests/
+# Saídas do tools/build.py e configuração dos agentes
+.claude/agents/
+.claude/commands/
+.claude/hooks/
+.claude/prompts/
+.claude/settings.json
+.codex/
+.agents/
+.cursor/
+.github/prompts/
+.github/instructions/
+# Scripts de ambiente
 scripts/dev.ps1
 scripts/dev.sh
 
