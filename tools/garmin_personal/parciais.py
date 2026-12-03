@@ -2,6 +2,9 @@
 import math
 from datetime import datetime, timezone
 
+# O relógio pode gravar a primeira amostra alguns metros após o início do cronômetro.
+MAX_START_OFFSET_METERS = 20
+
 
 class InsufficientData(ValueError):
     pass
@@ -22,7 +25,7 @@ def boundary(records, events, target):
 def calculate_splits(records, events):
     if (len(records) < 2 or not events or events[0][1] != 'start' or
             events[0][0] > records[0][0] or events[-1][0] < records[-1][0] or
-            events[-1][1] != 'stop' or records[0][1] != 0):
+            events[-1][1] != 'stop' or not 0 <= records[0][1] <= MAX_START_OFFSET_METERS):
         raise InsufficientData('Dados insuficientes de cronômetro ou distância.')
     if any(not math.isfinite(t) or not math.isfinite(d) or d < 0 for t, d in records):
         raise ValueError('Dados inválidos de distância.')
@@ -38,7 +41,8 @@ def calculate_splits(records, events):
     targets = list(range(1000, int(total) + 1, 1000))
     if total % 1000:
         targets.append(total)
-    boundaries = [(records[0][0], False, 0)]
+    offset = records[0][1] > 0
+    boundaries = [(events[0][0], True, 0) if offset else (records[0][0], False, 0)]
     boundaries += [(*boundary(records, events, target), target) for target in targets]
     result = []
     for a, b in zip(boundaries, boundaries[1:]):

@@ -81,15 +81,34 @@ class ParciaisTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             from_messages(messages)
 
+    def test_primeira_amostra_poucos_metros_apos_inicio_usa_inicio_do_cronometro(self):
+        records = [(5, 8.5), (360, 1000), (705, 2000)]
+        result = calculate_splits(records, [(0, 'start'), (705, 'stop')])
+        self.assertEqual([x['durationSeconds'] for x in result], [360, 345])
+        self.assertEqual([x['distanceMeters'] for x in result], [1000, 1000])
+        self.assertTrue(result[0]['estimated'])
+        self.assertFalse(result[1]['estimated'])
+
+    def test_primeira_amostra_no_mesmo_instante_do_inicio_com_poucos_metros(self):
+        result = calculate_splits([(0, 1.84), (360, 1000)], [(0, 'start'), (360, 'stop')])
+        self.assertEqual(result[0]['durationSeconds'], 360)
+        self.assertTrue(result[0]['estimated'])
+
+    def test_primeira_amostra_acima_de_20_metros_e_insuficiente(self):
+        from tools.garmin_personal.parciais import InsufficientData
+        calculate_splits([(5, 20), (360, 1000)], [(0, 'start'), (360, 'stop')])
+        with self.assertRaises(InsufficientData):
+            calculate_splits([(5, 20.5), (360, 1000)], [(0, 'start'), (360, 'stop')])
+
     def test_diagnostico_expoe_apenas_resumo_sem_gps_ou_credenciais(self):
         from datetime import datetime, timezone, timedelta
         base = datetime(2026, 1, 1, tzinfo=timezone.utc)
-        messages = {'record_mesgs': [{'timestamp': base, 'distance': 1.2, 'position_lat': 123456, 'heart_rate': 155},
+        messages = {'record_mesgs': [{'timestamp': base, 'distance': 25, 'position_lat': 123456, 'heart_rate': 155},
                     {'timestamp': base + timedelta(seconds=60), 'distance': 1000}],
                     'event_mesgs': [{'timestamp': base, 'event': 'timer', 'event_type': 'start'},
                     {'timestamp': base + timedelta(seconds=60), 'event': 'timer', 'event_type': 'stop_all'}]}
         result = diagnose_messages(messages)
-        self.assertEqual(result['primeira_distancia_m'], 1.2)
+        self.assertEqual(result['primeira_distancia_m'], 25)
         self.assertEqual(result['registros_com_distancia'], 2)
         self.assertEqual(result['resultado'], 'dados_insuficientes')
         self.assertNotIn('123456', str(result))
