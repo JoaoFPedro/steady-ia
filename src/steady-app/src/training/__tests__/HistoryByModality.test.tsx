@@ -99,4 +99,15 @@ describe('histórico em abas — STORY-030', () => {
 
     expect(content()).toContain('Treino dentro do previsto');
   });
+
+  it('Aba mantida ao voltar do detalhe', async () => {
+    const { renderer, props, content, select } = await render([run, strength]);
+    await select('Corrida');
+
+    const newer: HistoryItem = { ...strength, id: 's2', title: 'Costas · 30 min', date: '1 de novembro' };
+    await act(async () => { renderer.update(<HistoryByModality {...props} items={[newer, run, strength]} />); });
+
+    expect(content()).toContain('8 km · 45 min');
+    expect(content()).not.toContain('Costas · 30 min');
+  });
 });

@@ -1,12 +1,9 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Kicker, Muted, SecondaryButton } from '../src/ui/Nocturne';
-import { color, space, type } from '../src/theme/nocturne';
 import { coachingApi, queryApi } from '../src/services';
 import { loadTrainingHistory, type HistoryView } from '../src/training/trainingHistory';
 import type { WorkoutReview } from '../src/coaching/types';
-import { HistoryByModality } from '../src/training/HistoryByModality';
+import { HistoryStates } from '../src/training/HistoryStates';
 
 /**
  * Histórico de treinos — onde o corredor confere que o registro feito na rua
@@ -45,68 +42,12 @@ export default function HistoryScreen() {
     }, [router]),
   );
 
-  if (view === null) {
-    return (
-      <View style={s.center}>
-        <ActivityIndicator color={color.accent} />
-      </View>
-    );
-  }
-
-  if (view.status === 'empty') {
-    return (
-      <View style={s.message}>
-        <Kicker>Histórico</Kicker>
-        <Text style={s.messageTitle}>Nada registrado ainda</Text>
-        <Muted>Seus treinos aparecem aqui depois de registrados.</Muted>
-        <SecondaryButton label="Importar corridas Garmin" onPress={() => router.push('/garmin-import')} />
-      </View>
-    );
-  }
-
-  // Deliberadamente diferente de "nada registrado": dizer que o histórico está
-  // vazio para quem registrou o faria duvidar dos próprios registros.
-  if (view.status === 'unavailable') {
-    return (
-      <Message title="Não foi possível carregar">
-        Seu histórico está no servidor e a consulta não chegou lá agora. Tente de novo quando a
-        conexão voltar — nenhum registro foi perdido.
-      </Message>
-    );
-  }
-
   return (
-    <HistoryByModality
-      items={view.items}
+    <HistoryStates
+      view={view}
       reviews={reviews}
       onOpen={(id) => router.push({ pathname: '/workout/[id]', params: { id } })}
       onImportGarmin={() => router.push('/garmin-import')}
     />
   );
 }
-
-function Message({ title, children }: { title: string; children: string }) {
-  return (
-    <View style={s.message}>
-      <Kicker>Histórico</Kicker>
-      <Text style={s.messageTitle}>{title}</Text>
-      <Muted>{children}</Muted>
-    </View>
-  );
-}
-
-const s = StyleSheet.create({
-  center: { flex: 1, backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center' },
-  message: {
-    flex: 1,
-    backgroundColor: color.bg,
-    paddingHorizontal: space[8],
-    paddingTop: space[8] * 2,
-  },
-  messageTitle: {
-    color: color.text,
-    fontSize: type.title,
-    marginTop: space[3],
-    marginBottom: space[3],
-  },
-});
