@@ -59,6 +59,16 @@ Hooks do Claude Code que regulam o comportamento automaticamente — sem interve
 | `Stop` | `session-healthcheck` | Auditoria silenciosa pós-resposta: sync, specs, ADRs, fundação, discovery, security, dead code, doc drift |
 | `Stop` | `retro-logger` | Persiste duração do turno + sessão total, decisões (ADRs, specs, discoveries) e erros em `.sdd/metrics/sessions/` |
 
+## Subagentes
+
+Papéis que rodam em contexto próprio, com ferramentas e modelo definidos no arquivo — gerados de `kit/agents/` por `tools/build.py` (não edite `.claude/agents/` à mão).
+
+| Agente | Papel | Ferramentas | Modelo | Quem chama |
+|--------|-------|-------------|--------|-----------|
+| `isabel-reviewer` | Revisor independente: spec + OWASP + débitos | Read, Grep, Glob, Bash — **não edita** | opus | `/check` (e o fechamento do `/build`) |
+
+O revisor não viu a implementação e não escreve: devolve um relatório com veredito, cobertura da spec, achados por severidade e delta de débitos. A sessão principal salva o relatório, aplica o delta e corrige 🔴 via TDD — no máximo 2 rodadas antes de escalar para o humano.
+
 ## Ciclo de Trabalho
 
 ### Produto & Design — Discovery e Especificação

@@ -1,4 +1,5 @@
 {
-  "strategy": "Claude Opus 4.7",
-  "execution": "Claude Sonnet 4.6"
+  "strategy": { "claude": "opus", "copilot": "Claude Opus 4.7" },
+  "execution": { "claude": "sonnet", "copilot": "Claude Sonnet 4.6" },
+  "fast": { "claude": "haiku", "copilot": "Claude Haiku 4.5" }
 }

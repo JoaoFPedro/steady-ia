@@ -44,7 +44,7 @@ Mecanismos que observam **após** a ação para detectar desvios e permitir auto
 | Mutation testing | Computacional | Maintainability | CI (pós-merge) |
 | Testes de arquitetura | Computacional | Architecture Fitness | CI |
 | Fitness Functions | Computacional | Architecture Fitness | Pre-commit + CI |
-| `/check` | Inferencial | Maintainability | Pós-implementação |
+| `/check` → `isabel-reviewer` | Inferencial, **contexto independente** e só leitura | Maintainability + Behaviour | Fechamento do `/build` e manual |
 | `/reflect` | Inferencial | Behaviour | Pós-refactor / pós-merge |
 | `docs/documenta-ai/debts/*-Debts.md` | Inferencial | Maintainability | Catálogo de débito — lido e realimentado pelo `/check` |
 | Doc drift (`commit:` vs SHA da fonte) | Computacional | Architecture | `session-healthcheck` após cada resposta |

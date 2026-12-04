@@ -49,6 +49,31 @@ Antes de qualquer ação, leia (silenciosamente, só comente se ausente):
 
 ---
 
+## Execução — revisão em contexto independente
+
+O review **não** é feito por quem implementou. Revisar no mesmo contexto do `/build` é
+autoavaliação: o revisor lembra o que *quis* testar e aprova o que o teste não verifica.
+
+Sua IDE não isola o review em outro agente, então isole por disciplina:
+
+- **Não edite nenhum arquivo de código ou teste durante o `/check`.** Aponte; não corrija.
+- Julgue só o que está no repositório (spec, diff, testes, commits, ADRs) — ignore o que você
+  lembra da implementação. Justificativa que não está escrita em nenhum deles é um achado.
+- Leia o contexto da área antes de julgar: `.sdd/memory/DECISIONS.md` e as ADRs citadas, e
+  DevDocs/Rules dos arquivos do diff (via `docs/documenta-ai/INDEX.md`).
+- Hierarquia de critério: ADR aceita / PROJECT-CONSTITUTION > convenção do projeto (DevDocs,
+  código existente) > PLAYBOOK genérico > preferência. Todo 🔴/🟡 cita a fonte (`Base: …`);
+  sem fonte, no máximo 🔵. Discordar de ADR aceita vira pergunta aberta, nunca pedido de correção.
+- Para cada `Scenario:` da spec, localize o teste e diga se ele *representa* o cenário.
+- Classifique por severidade: 🔴 bloqueante (cenário sem teste fiel, teste falhando, OWASP,
+  violação da PROJECT-CONSTITUTION) · 🟡 importante · 🔵 sugestão.
+- Salve o relatório em `specs/{story-id}/review/check-{AAAA-MM-DD}.md`.
+- Sem `.sdd/STACK.md`, descubra o comando de teste pelos manifestos do projeto (ou pergunte);
+  sem `.sdd/PROJECT-CONSTITUTION.md`, use só a `.sdd/CONSTITUTION.md`. Em ambos os casos,
+  registre 🟡 *Processo*: "fundação ausente — rode `/onboard` (projeto existente) ou `/init` (projeto novo)".
+
+---
+
 ## Checklist — Código
 
 - [ ] KISS — solução mais simples possível?

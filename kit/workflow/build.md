@@ -35,6 +35,12 @@ Cheque se `specs/{story-id}/spec.bdd.md` existe **e contém pelo menos um `Scena
 
   Aplique TDD normalmente. **Não** crie `spec.bdd.md` neste momento — isso é responsabilidade do `/reflect`.
 
+### Base da revisão
+
+Antes do primeiro RED, grave `.sdd/.build-base` com `{story-id} {sha}`, onde `{sha}` é
+`git rev-parse HEAD`. Se o arquivo já existe **para a mesma story** (build retomado), mantenha-o.
+É o ponto de partida do diff que o `/check` revisa — sem ele, a revisão não sabe onde a story começa.
+
 ---
 
 ## Ciclo para CADA cenário
@@ -68,6 +74,13 @@ Para cada fixture nova, inclua bloco `_meta` rastreando a spec:
 ## Fase final — `/check` automático
 
 Quando **todos os cenários da spec estão verdes**, execute imediatamente o fluxo do `/check` (sem esperar comando do usuário): valide código vs spec, rode o checklist OWASP Top 10, detecte anti-patterns e overengineering. Produza o relatório de review como parte da entrega.
+
+<!-- if:claude -->
+O review **não roda neste contexto**: siga a seção *Execução* do `/check` e delegue ao
+subagente `isabel-reviewer`, que não viu esta implementação. Você monta o pacote, processa o
+relatório, corrige 🔴 via TDD e pede no máximo **uma** nova revisão; reprovado de novo, **PARE**
+e escale para o usuário.
+<!-- endif -->
 
 O `/check` não é um comando manual no fluxo padrão — é a **fase de fechamento** do `/build`. O usuário só precisa rodar `/check` manualmente quando quiser re-validar código já entregue.
 

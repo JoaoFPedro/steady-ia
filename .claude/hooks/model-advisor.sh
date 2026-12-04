@@ -55,12 +55,21 @@ EOF
 EOF
     ;;
 
-  /check|/reflect)
+  /check)
     cat <<EOF
-[isabel MODEL ADVISOR] Comando ${MATCHED} detectado.
+[isabel MODEL ADVISOR] Comando /check detectado.
+
+  A revisão roda no subagente isabel-reviewer, que já define o próprio modelo (opus).
+  A sessão principal só monta o pacote e processa o relatório — Sonnet basta aqui.
+EOF
+    ;;
+
+  /reflect)
+    cat <<EOF
+[isabel MODEL ADVISOR] Comando /reflect detectado.
 
   Modelo recomendado: claude-sonnet-4-6 (padrão atual)
-  ${MATCHED} é validação/sincronização — Sonnet lida bem com análise focada.
+  /reflect é sincronização — Sonnet lida bem com análise focada.
 
   Se estiver em Opus: trocar para Sonnet economiza tokens sem perda de qualidade aqui.
 EOF
